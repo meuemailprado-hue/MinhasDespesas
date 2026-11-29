@@ -61,6 +61,11 @@ body.td .addbar{display:none}
 .pos{color:var(--ok)!important}
 .chip{padding:8px 14px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-size:14px}
 .chip.on{color:#fff}
+.list.nb{background:none;border:0;border-radius:0;overflow:visible}
+.list.nb .empty{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px}
+.dcard{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:12px}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:650}
+.ico{width:40px;height:40px;border-radius:20px;background:rgba(194,65,45,.18);color:var(--late);display:grid;place-items:center;font-size:18px;flex:none}
 .paid .main b{text-decoration:line-through}
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
 .ov.show{display:flex}
@@ -237,14 +242,20 @@ function render(){
     $("footl").textContent=rc.length+(rc.length===1?" receita":" receitas");
     $("footr").textContent=rc.length?"Total "+brl.format(it):"";
   }else{
-    ex.forEach(function(e){
-      var p=e.date.split("-"),cg=e.cat?catOf(e.cat):null;
-      h+='<div class="row"><button class="main" data-x="'+e.id+'"><b>'+esc(e.name)+'</b><small>dia '+parseInt(p[2],10)+(cg?' · <i class="dot" style="background:'+cg.col+'"></i>'+esc(cg.name):'')+'</small></button><span class="amt num neg">'+brl.format(e.amount)+'</span><button class="ed" data-x="'+e.id+'" aria-label="Editar ou excluir">✎</button></div>'});
+    var WD=["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"],byD={},ord=[];
+    ex.forEach(function(e){(byD[e.date]=byD[e.date]||(ord.push(e.date),[])).push(e)});
+    ord.forEach(function(dt){
+      var dd2=new Date(dt+"T12:00:00"),its=byD[dt],tt=its.reduce(function(s,e){return s+e.amount},0);
+      h+='<div class="dcard"><div class="dh"><span>'+WD[dd2.getDay()]+", "+dd2.getDate()+" de "+MESES[dd2.getMonth()].toLowerCase()+'</span><span class="num neg" style="font-size:14px">-'+brl.format(tt)+'</span></div>';
+      its.forEach(function(e){var cg=e.cat?catOf(e.cat):null;
+        h+='<div class="row"><span class="ico">↗</span><button class="main" data-x="'+e.id+'"><b>'+esc(e.name)+'</b><small>'+(cg?'<i class="dot" style="background:'+cg.col+'"></i>'+esc(cg.name):'Sem grupo')+'</small></button><span class="amt num neg">-'+brl.format(e.amount)+'</span><button class="ed" data-x="'+e.id+'" aria-label="Editar ou excluir">✎</button></div>'});
+      h+='</div>'});
     if(!ex.length)h='<div class="empty">Nenhum gasto provisório neste mês. Registre aqui o que aparece sem aviso: mercado, farmácia, conserto…</div>';
-    h+='<div class="row"><button class="main" data-cg="1" style="text-align:center;color:var(--fix);font-weight:600"><small style="color:inherit">Gerenciar grupos</small></button></div>';
+    h+='<div class="dcard"><div class="row"><button class="main" data-cg="1" style="text-align:center;color:var(--fix);font-weight:600"><small style="color:inherit">Gerenciar grupos</small></button></div></div>';
     $("footl").textContent=ex.length+(ex.length===1?" gasto":" gastos");
     $("footr").textContent=ex.length?"Total "+brl.format(et):"";
   }
+  $("list").className=tab==="v"?"list nb":"list";
   $("list").innerHTML=h;
   $("footr").style.color=tab==="f"||tab==="v"?"var(--late)":tab==="r"?"var(--ok)":"";
 }
